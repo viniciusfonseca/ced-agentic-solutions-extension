@@ -1,60 +1,62 @@
-# Agentic Solutions para CED
+# Agentic Solutions for CED
 
-Esta extensão abre arquivos `.alsn` no CED usando uma adaptação do
-[Node Editor do CUI](https://yappologistic.github.io/CUI/#/c/node-editor).
-Com suporte a prévias de grafo, o CED usa o contexto CUI da janela para
-desenhar a grade, os cartões e as ligações e processar os gestos do mouse.
-A extensão lê o grafo do buffer e aplica as edições concluídas. Versões
-anteriores do CED com prévias interativas usam a imagem renderizada pela
-extensão e oferecem os controles por clique.
+This extension opens `.alsn` files in CED using an adaptation of the
+[CUI Node Editor](https://yappologistic.github.io/CUI/#/c/node-editor).
+With native graph previews, CED uses the window's CUI context to draw the
+grid, nodes, and links and handle mouse gestures. The extension reads the
+graph from the document buffer and applies completed edits. Older versions
+of CED with interactive previews display an image rendered by the extension
+and support click-based controls.
 
-## Build e instalação
+## Build and installation
 
-Depois de clonar o repositório, inicialize o submódulo com
-`git submodule update --init --recursive`. Rode `make` com Go 1.23 ou
-superior e um compilador C (Clang ou GCC).
-Em CED, use **Install Extension from
-Folder** para instalar a pasta `dist/<plataforma>`. Autorize a leitura e a
-edição de documentos, confie no workspace e abra `examples/pipeline.alsn`.
-Para usar hover e arraste, compile o CED com suporte a
-`documentGraphProtocol: 1` e instale esta versão da extensão.
+After cloning the repository, initialize the submodule with
+`git submodule update --init --recursive`. Run `make` with Go 1.23 or later
+and a C compiler such as Clang or GCC.
 
-Para compilar para outra plataforma, informe um compilador C para o destino.
-Os exemplos abaixo usam Zig.
+In CED, use **Install Extension from Folder** to install the
+`dist/<platform>` directory. Grant document read and edit permissions, trust
+the workspace, and open `examples/pipeline.alsn`. For hover and drag support,
+build CED with `documentGraphProtocol: 1` support and install this version of
+the extension.
+
+To cross-compile, specify a C compiler for the target platform. These examples
+use Zig.
 
 ```sh
 make GOOS=windows GOARCH=amd64 CC='zig cc -target x86_64-windows-gnu'
 make GOOS=linux GOARCH=arm64 CC='zig cc -target aarch64-linux-gnu.2.17'
 ```
 
-Rode `make test` para testar o editor no ambiente local.
+Run `make test` to test the editor locally.
 
-## Controles
+## Controls
 
-- Na prévia nativa, **Zoom in** e **Zoom out** ajustam a escala em torno do
-  centro do canvas. O canvas ocupa toda a área disponível da aba.
-- Passe o cursor sobre um nó para destacá-lo. Arraste pelo interior do nó
-  para movê-lo. As ligações acompanham a posição durante o movimento e a
-  nova posição é gravada no buffer ao soltar.
-- Clique perto de qualquer ponto da borda de um nó e depois na borda de outro
-  nó para traçar a ligação. Na prévia nativa, também é possível arrastar de
-  uma borda a outra. As posições são armazenadas de forma proporcional ao
-  comprimento de cada lado.
-- **Style** alterna entre contínuo, pontilhado e tracejado. **Arrow** alterna
-  entre seta no destino, na origem, em ambas as pontas ou sem seta.
-- **+ Node** inicia a criação de um retângulo. Clique na tela para posicioná-lo.
-  **Cancel** desfaz a escolha em andamento.
-- **Source** abre o JSON para editar rótulos, posições e ligações existentes.
-  As mudanças feitas pelo diagrama aparecem no buffer aberto. Salve pelo CED
-  para gravá-las no arquivo.
+- In the native preview, **Zoom in** and **Zoom out** scale the diagram around
+  the center of the canvas. The canvas fills the available space in the tab.
+- Hover over a node to highlight it. Drag from inside a node to move it. Links
+  follow the node as you drag, and the new position is written to the document
+  buffer when you release the mouse button.
+- Click near any point along one node's border, then click near another node's
+  border to create a link. In the native preview, you can also drag from one
+  border to another. Endpoint positions are stored as a fraction of each side's
+  length.
+- **Style** cycles through solid, dotted, and dashed lines. **Arrow** cycles
+  through an arrowhead at the destination, at the source, at both ends, or no
+  arrowhead.
+- **+ Node** starts creating a rectangular node. Click the canvas to place it.
+  **Cancel** cancels the action in progress.
+- **Source** opens the JSON so you can edit labels, positions, and existing
+  links. Changes made in the diagram appear in the open buffer. Save in CED to
+  write them to disk.
 
-Cada ligação registra `from`, `to`, `style` e `direction`. Cada extremidade
-tem um ID de nó, um lado e um `offset` entre 0 e 1. Um arquivo vazio inicia com
-um diagrama vazio. O exemplo mostra o formato JSON completo.
+Each link records `from`, `to`, `style`, and `direction`. Each endpoint has a
+node ID, a side, and an `offset` between 0 and 1. An empty file opens as a blank
+diagram. The example shows the complete JSON format.
 
-## Código do CUI
+## CUI source
 
-O submódulo `third_party/cui` aponta para o
-[commit `6e6b353` do CUI](https://github.com/yappologistic/CUI/tree/6e6b35326f655405822fcf863fac0d3bb35bb787).
-O arquivo `cui_nodes.c` contém a adaptação do Node Editor usada na prévia por imagem.
-As licenças acompanham o pacote em `licenses/`.
+The `third_party/cui` submodule is pinned to
+[CUI commit `6e6b353`](https://github.com/yappologistic/CUI/tree/6e6b35326f655405822fcf863fac0d3bb35bb787).
+The `cui_nodes.c` file contains the Node Editor adaptation used for image
+previews. Licenses are included in the package under `licenses/`.
