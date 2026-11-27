@@ -15,7 +15,7 @@ import (
 
 const (
 	extensionID = "ced-labs.agentic-solutions"
-	version     = "0.3.0"
+	version     = "0.5.0"
 	commandID   = extensionID + ".render"
 	maxMessage  = 8 * 1024 * 1024
 )
@@ -41,7 +41,7 @@ type peer struct {
 	next    uint64
 	states  map[string]*uiState
 	canEdit bool
-	native  bool
+	native  int
 }
 
 func (p *peer) read() (message, error) {
@@ -162,8 +162,8 @@ func (p *peer) render(params json.RawMessage) (any, error) {
 		return nil, errors.New("Open an .alsn file to use the diagram editor.")
 	}
 	event := request.Arguments[0]
-	validClick := !p.native && event.Action == "click" && event.X >= 0 && event.Y >= 0 && event.X < width && event.Y < height
-	validGraphEdit := p.native && p.canEdit && event.Action == "graphEdit"
+	validClick := p.native == 0 && event.Action == "click" && event.X >= 0 && event.Y >= 0 && event.X < width && event.Y < height
+	validGraphEdit := p.native != 0 && p.canEdit && event.Action == "graphEdit"
 	if event.Action != "render" && !validClick && !validGraphEdit {
 		return nil, errors.New("Invalid diagram event.")
 	}
@@ -183,9 +183,16 @@ func (p *peer) render(params json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.native {
+	if p.native < 2 {
+		for _, n := range g.Nodes {
+			if !fitsLegacyCanvas(n) {
+				return nil, errors.New("Update CED to display nodes outside the original diagram area.")
+			}
+		}
+	}
+	if p.native != 0 {
 		if validGraphEdit {
-			changed, err := g.applyPreviewEdit(event.Edit)
+			changed, err := g.applyPreviewEdit(event.Edit, p.native)
 			if err != nil {
 				return nil, err
 			}
@@ -268,7 +275,9 @@ func (p *peer) run() error {
 				return p.reply(request, nil, invalid(errors.New("Update CED to a version that supports edits from interactive previews.")))
 			}
 			p.canEdit = slices.Contains(params.Grants, "documents.edit")
-			p.native = params.Host.Graph == 1
+			if params.Host.Graph >= 1 && params.Host.Graph <= 3 {
+				p.native = params.Host.Graph
+			}
 			err = p.reply(request, map[string]any{
 				"extension":           map[string]string{"id": extensionID, "version": version},
 				"apiVersion":          "1.0",

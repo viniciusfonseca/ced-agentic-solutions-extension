@@ -16,9 +16,8 @@ and a C compiler such as Clang or GCC.
 
 In CED, use **Install Extension from Folder** to install the
 `dist/<platform>` directory. Grant document read and edit permissions, trust
-the workspace, and open `examples/pipeline.alsn`. For hover and drag support,
-build CED with `documentGraphProtocol: 1` support and install this version of
-the extension.
+the workspace, and open `examples/pipeline.alsn`. Use a CED build with
+`documentGraphProtocol: 3` for the native controls below.
 
 To cross-compile, specify a C compiler for the target platform. These examples
 use Zig.
@@ -34,9 +33,17 @@ Run `make test` to test the editor locally.
 
 - In the native preview, **Zoom in** and **Zoom out** scale the diagram around
   the center of the canvas. The canvas fills the available space in the tab.
+- Pan by dragging with the middle mouse button or holding **Space** while
+  dragging with the left button. Scroll to pan vertically or hold **Shift**
+  to pan horizontally. Hold **Cmd** (**Ctrl** on Windows and Linux) while
+  scrolling to zoom around the pointer.
 - Hover over a node to highlight it. Drag from inside a node to move it. Links
   follow the node as you drag, and the new position is written to the document
-  buffer when you release the mouse button.
+  buffer when you release the mouse button. Drag a corner to resize the node.
+- Click inside a node or on a link to select it. Hold **Shift**, **Ctrl**, or
+  **Command** (on macOS) while clicking to toggle items in the selection.
+  Click an empty area to clear the selection. Press **Delete** while the canvas
+  has focus to remove the selected nodes and links.
 - Click near any point along one node's border, then click near another node's
   border to create a link. In the native preview, you can also drag from one
   border to another. Endpoint positions are stored as a fraction of each side's
@@ -44,8 +51,12 @@ Run `make test` to test the editor locally.
 - **Style** cycles through solid, dotted, and dashed lines. **Arrow** cycles
   through an arrowhead at the destination, at the source, at both ends, or no
   arrowhead.
-- **+ Node** starts creating a rectangular node. Click the canvas to place it.
-  **Cancel** cancels the action in progress.
+- Right-click the canvas and choose **Add Node** to place a node at the
+  pointer, or **Remove Selected Nodes** to remove the selected nodes and
+  their attached links. Right-click a node to edit its label and size or remove
+  that node. Right-click a link to remove it, or choose **Remove Selected
+  Links** to remove several selected links. Press **Esc** to cancel a link in
+  progress.
 - **Source** opens the JSON so you can edit labels, positions, and existing
   links. Changes made in the diagram appear in the open buffer. Save in CED to
   write them to disk.

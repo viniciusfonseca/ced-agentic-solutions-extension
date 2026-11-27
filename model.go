@@ -14,6 +14,9 @@ const (
 	width         = 960
 	height        = 620
 	toolbarHeight = 84
+	maxCoordinate = 1<<23 - 1
+	newNodeWidth  = 152
+	newNodeHeight = 62
 )
 
 type node struct {
@@ -65,8 +68,7 @@ func parseGraph(text string) (graph, error) {
 	ids := make(map[string]bool, len(g.Nodes))
 	for _, n := range g.Nodes {
 		if n.ID == "" || len(n.ID) > 64 || ids[n.ID] || utf8.RuneCountInString(n.Label) > 128 ||
-			n.X < 8 || n.Y < toolbarHeight || n.Width < 40 || n.Height < 28 ||
-			n.Width > width || n.Height > height || n.X > width-n.Width-8 || n.Y > height-n.Height-8 {
+			!validCoordinate(n.X) || !validCoordinate(n.Y) || !validNodeSize(n.Width, n.Height) {
 			return g, fmt.Errorf("Invalid node %q.", n.ID)
 		}
 		ids[n.ID] = true
@@ -82,6 +84,18 @@ func parseGraph(text string) (graph, error) {
 		}
 	}
 	return g, nil
+}
+
+func validCoordinate(value int) bool {
+	return value >= -maxCoordinate && value <= maxCoordinate
+}
+
+func validNodeSize(w, h int) bool {
+	return w >= 40 && h >= 28 && w <= width && h <= height
+}
+
+func fitsLegacyCanvas(n node) bool {
+	return n.X >= 8 && n.Y >= toolbarHeight && n.X <= width-n.Width-8 && n.Y <= height-n.Height-8
 }
 
 func (edge link) validate() error {
@@ -133,6 +147,11 @@ func (g graph) nearestBorder(x, y int) (anchor, bool) {
 }
 
 func (g *graph) addNode(x, y int) {
+	g.appendNode(max(8, min(width-newNodeWidth-8, x-newNodeWidth/2)),
+		max(toolbarHeight, min(height-newNodeHeight-8, y-newNodeHeight/2)))
+}
+
+func (g *graph) appendNode(x, y int) {
 	label := len(g.Nodes) + 1
 	for {
 		id := fmt.Sprintf("node-%d", label)
@@ -144,9 +163,7 @@ func (g *graph) addNode(x, y int) {
 			}
 		}
 		if available {
-			const w, h = 152, 62
-			g.Nodes = append(g.Nodes, node{id, fmt.Sprintf("Node %d", label),
-				max(8, min(width-w-8, x-w/2)), max(toolbarHeight, min(height-h-8, y-h/2)), w, h})
+			g.Nodes = append(g.Nodes, node{id, fmt.Sprintf("Node %d", label), x, y, newNodeWidth, newNodeHeight})
 			return
 		}
 		label++

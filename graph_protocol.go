@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 type previewNode struct {
@@ -47,40 +49,80 @@ func (g graph) nativePreview() previewGraph {
 }
 
 type previewEdit struct {
-	Type string       `json:"type"`
-	Node *int         `json:"node"`
-	X    *int         `json:"x"`
-	Y    *int         `json:"y"`
-	Link *previewLink `json:"link"`
+	Type   string       `json:"type"`
+	Node   *int         `json:"node"`
+	Nodes  []*int       `json:"nodes"`
+	Links  []*int       `json:"links"`
+	X      *int         `json:"x"`
+	Y      *int         `json:"y"`
+	Label  *string      `json:"label"`
+	Width  *int         `json:"width"`
+	Height *int         `json:"height"`
+	Link   *previewLink `json:"link"`
 }
 
-func (g *graph) applyPreviewEdit(edit *previewEdit) (bool, error) {
+func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int) (bool, error) {
 	invalid := errors.New("Invalid native diagram edit.")
 	if edit == nil {
 		return false, invalid
 	}
 	validIndex := func(i *int) bool { return i != nil && *i >= 0 && *i < len(g.Nodes) }
+	validPosition := edit.X != nil && edit.Y != nil && validCoordinate(*edit.X) && validCoordinate(*edit.Y)
 	switch edit.Type {
 	case "addNode":
-		if edit.X == nil || edit.Y == nil || *edit.X < 0 || *edit.X >= width || *edit.Y < toolbarHeight || *edit.Y >= height {
+		if !validPosition {
 			return false, invalid
 		}
 		if len(g.Nodes) >= maxNodes {
 			return false, errors.New("Node limit reached.")
 		}
-		g.addNode(*edit.X, *edit.Y)
+		if protocol == 1 {
+			if *edit.X < 0 || *edit.X >= width || *edit.Y < toolbarHeight || *edit.Y >= height {
+				return false, invalid
+			}
+			g.addNode(*edit.X, *edit.Y)
+		} else {
+			g.appendNode(max(-maxCoordinate, *edit.X-newNodeWidth/2), max(-maxCoordinate, *edit.Y-newNodeHeight/2))
+		}
 	case "moveNode":
-		if !validIndex(edit.Node) || edit.X == nil || edit.Y == nil {
+		if !validIndex(edit.Node) || !validPosition {
 			return false, invalid
 		}
-		n := &g.Nodes[*edit.Node]
-		if *edit.X < 8 || *edit.X > width-n.Width-8 || *edit.Y < toolbarHeight || *edit.Y > height-n.Height-8 {
-			return false, invalid
-		}
+		n := g.Nodes[*edit.Node]
 		if n.X == *edit.X && n.Y == *edit.Y {
 			return false, nil
 		}
 		n.X, n.Y = *edit.X, *edit.Y
+		if protocol == 1 && !fitsLegacyCanvas(n) {
+			return false, invalid
+		}
+		g.Nodes[*edit.Node] = n
+	case "editNode":
+		if protocol < 2 || !validIndex(edit.Node) || edit.Label == nil || edit.Width == nil || edit.Height == nil ||
+			utf8.RuneCountInString(*edit.Label) > 128 || !validNodeSize(*edit.Width, *edit.Height) {
+			return false, invalid
+		}
+		n := &g.Nodes[*edit.Node]
+		if n.Label == *edit.Label && n.Width == *edit.Width && n.Height == *edit.Height {
+			return false, nil
+		}
+		n.Label, n.Width, n.Height = *edit.Label, *edit.Width, *edit.Height
+	case "resizeNode":
+		if protocol < 3 || !validIndex(edit.Node) || !validPosition ||
+			edit.Width == nil || edit.Height == nil || !validNodeSize(*edit.Width, *edit.Height) {
+			return false, invalid
+		}
+		n := &g.Nodes[*edit.Node]
+		if n.X == *edit.X && n.Y == *edit.Y && n.Width == *edit.Width && n.Height == *edit.Height {
+			return false, nil
+		}
+		n.X, n.Y, n.Width, n.Height = *edit.X, *edit.Y, *edit.Width, *edit.Height
+	case "removeNodes", "removeElements":
+		if (edit.Type == "removeNodes" && (protocol < 2 || len(edit.Nodes) == 0 || len(edit.Links) != 0)) ||
+			(edit.Type == "removeElements" && protocol < 3) ||
+			!g.removePreviewElements(edit.Nodes, edit.Links) {
+			return false, invalid
+		}
 	case "addLink":
 		l := edit.Link
 		if l == nil || !validIndex(l.From.Node) || !validIndex(l.To.Node) {
@@ -99,4 +141,35 @@ func (g *graph) applyPreviewEdit(edit *previewEdit) (bool, error) {
 		return false, invalid
 	}
 	return true, nil
+}
+
+func (g *graph) removePreviewElements(nodes, links []*int) bool {
+	if len(nodes)+len(links) == 0 || len(nodes) > len(g.Nodes) || len(links) > len(g.Links) {
+		return false
+	}
+	removedNodes := make(map[string]bool, len(nodes))
+	for _, index := range nodes {
+		if index == nil || *index < 0 || *index >= len(g.Nodes) || removedNodes[g.Nodes[*index].ID] {
+			return false
+		}
+		removedNodes[g.Nodes[*index].ID] = true
+	}
+	removedLinks := make(map[int]bool, len(links))
+	for _, index := range links {
+		if index == nil || *index < 0 || *index >= len(g.Links) || removedLinks[*index] {
+			return false
+		}
+		removedLinks[*index] = true
+	}
+
+	g.Nodes = slices.DeleteFunc(g.Nodes, func(n node) bool { return removedNodes[n.ID] })
+	kept := g.Links[:0]
+	for i, l := range g.Links {
+		if !removedLinks[i] && !removedNodes[l.From.Node] && !removedNodes[l.To.Node] {
+			kept = append(kept, l)
+		}
+	}
+	clear(g.Links[len(kept):])
+	g.Links = kept
+	return true
 }
