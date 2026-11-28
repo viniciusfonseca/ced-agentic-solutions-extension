@@ -15,7 +15,7 @@ import (
 
 const (
 	extensionID = "ced-labs.agentic-solutions"
-	version     = "0.5.0"
+	version     = "0.5.2"
 	commandID   = extensionID + ".render"
 	maxMessage  = 8 * 1024 * 1024
 )
@@ -158,8 +158,8 @@ func (p *peer) render(params json.RawMessage) (any, error) {
 		return nil, err
 	}
 	doc := request.Editor.Document
-	if request.Command != commandID || doc.ID == "" || len(request.Arguments) != 1 || request.Arguments[0].Extension != ".alsn" {
-		return nil, errors.New("Open an .alsn file to use the diagram editor.")
+	if request.Command != commandID || doc.ID == "" || len(request.Arguments) != 1 || request.Arguments[0].Extension != ".asln" {
+		return nil, errors.New("Open an .asln file to use the diagram editor.")
 	}
 	event := request.Arguments[0]
 	validClick := p.native == 0 && event.Action == "click" && event.X >= 0 && event.Y >= 0 && event.X < width && event.Y < height

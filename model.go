@@ -60,7 +60,7 @@ func parseGraph(text string) (graph, error) {
 	decoder := json.NewDecoder(strings.NewReader(text))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&g); err != nil || !json.Valid([]byte(text)) || !strings.HasPrefix(strings.TrimSpace(text), "{") {
-		return g, errors.New("Invalid .alsn document. Open Source to check the JSON.")
+		return g, errors.New("Invalid .asln document. Open Source to check the JSON.")
 	}
 	if len(g.Nodes) > maxNodes || len(g.Links) > maxLinks {
 		return g, fmt.Errorf("A solution supports up to %d nodes and %d links.", maxNodes, maxLinks)

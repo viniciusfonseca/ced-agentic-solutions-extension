@@ -440,6 +440,42 @@ static void cui__ne_draw_pin(cui_ctx *ui, const cui__ne_build *b, const cui__ne_
     else cui_draw_rect_border(ui, pr_r, CUI_CORNERS(pr), card_bg, tc, bw);
 }
 
+static void ced_draw_node_contents(cui_ctx *ui, cui_rect card, float zoom, const char *label, int len) {
+    const cui_font font = CUI_FONT_MEDIUM;
+    float footer = fminf(24 * zoom, card.h * .4f);
+    cui_rect body = {card.x, card.y, card.w, card.h - footer};
+    float icon = fminf(28 * zoom, fminf(body.w, body.h) * .72f);
+    if (icon >= 3) cui_draw_icon(ui, CUI_ICON_BOX, body, icon, CUI_C(ui, TEXT_SECONDARY));
+
+    float hair = fminf(1, zoom);
+    cui_draw_rect(ui, (cui_rect){card.x + hair, card.y + body.h, card.w - 2 * hair, hair},
+                  CUI_CORNERS(0), CUI_C(ui, BORDER));
+
+    float size = fminf(cui__fs(ui, ui->theme.text_body) * zoom, footer * .7f);
+    if (!len || size < 3) return;
+    float available = card.w - 16 * zoom;
+    float width = cui__text_width(ui, font, size, label, len, false);
+    char shortened[128 * 4 + 3];
+    if (width > available) {
+        static const char ellipsis[] = "\xe2\x80\xa6";
+        float ellipsis_width = cui__text_width(ui, font, size, ellipsis, 3, false);
+        if (ellipsis_width > available) return;
+        int cut = cui__text_hit(ui, font, size, label, len, available - ellipsis_width);
+        memcpy(shortened, label, (size_t)cut);
+        for (;;) {
+            memcpy(shortened + cut, ellipsis, 3);
+            width = cui__text_width(ui, font, size, shortened, cut + 3, false);
+            if (width <= available || !cut) break;
+            cut = cui__utf8_prev(label, cut);
+        }
+        label = shortened;
+        len = cut + 3;
+    }
+    float line = cui__font_line_height(ui, font, size);
+    cui__draw_text_line(ui, font, size, card.x + (card.w - width) * .5f,
+                        card.y + body.h + (footer - line) * .5f, CUI_C(ui, FOREGROUND), label, len, false);
+}
+
 static void cui__paint_ne_card(cui_ctx *ui, cui_node *n, void *data) {
     cui__ne_card *cp = data;
     cui__ne_build *b = cp->b;
@@ -454,6 +490,10 @@ static void cui__paint_ne_card(cui_ctx *ui, cui_node *n, void *data) {
     cui_color edge = cp->selected ? acc : cui_mix(CUI_C(ui, BORDER), CUI_C(ui, BORDER_STRONG), cp->hover * 0.7f);
     cui_draw_rect_border(ui, r, rc, bg, edge, 1.0f);
     if (dark) cui__draw_top_light(ui, r, rc, 0.045f);
+    if (b->ced) {
+        ced_draw_node_contents(ui, r, z, cp->title, cp->title_len);
+        return;
+    }
     /* title */
     float head = CUI_MIN(CUI__NE_HEAD * z, r.h);
     float ts = cui__fs(ui, ui->theme.text_body) * z;
@@ -1243,7 +1283,7 @@ static void ced_build_editor(cui_ctx *ui, const ced_scene *scene, cui_node_view 
             float x = node->x, y = node->y;
             cui_node_begin(ui, i + 1, &x, &y, node->title, .width = node->width);
             b->fixed_height = node->height;
-            b->card_paint->title_len = node->title_len;   /* .alsn labels may contain "##" */
+            b->card_paint->title_len = node->title_len;   /* .asln labels may contain "##" */
             cui_node_end(ui);
         }
         cui_node_editor_end(ui);
@@ -1263,7 +1303,7 @@ bool ced_render(const ced_scene *scene, uint8_t *pixels, int width, int height) 
 
     cui_set_viewport(ui, width, height, 1);
     cui_input_mouse_leave(ui);
-    /* The .alsn model stores coordinates in preview pixels, including the toolbar. */
+    /* The .asln model stores coordinates in preview pixels, including the toolbar. */
     cui_node_view view = {.y = -scene->toolbar_height, .zoom = 1};
     /* The node editor uses the previous layout to place its canvas origin. */
     for (int frame = 0; frame < 2; frame++) {

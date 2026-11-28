@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "ced-labs.agentic-solutions",
   "name": "Agentic Solutions",
-  "version": "0.5.0",
-  "description": "Render and connect nodes in .alsn agentic solution files.",
+  "version": "0.5.2",
+  "description": "Render and connect nodes in .asln agentic solution files.",
   "ced": {"minVersion": "0.2.0", "apiMajor": 1},
   "kind": "executable",
   "entrypoints": {"@PLATFORM@": "bin/agentic-solutions@EXE@"},
@@ -13,7 +13,7 @@
   "contributes": {
     "commands": [{"id":"ced-labs.agentic-solutions.render","title":"Render Agentic Solution"}],
     "documentRenderers": [
-      {"extension":".alsn","title":"Diagram","command":"ced-labs.agentic-solutions.render"}
+      {"extension":".asln","title":"Diagram","command":"ced-labs.agentic-solutions.render"}
     ]
   }
 }

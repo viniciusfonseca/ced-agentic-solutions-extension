@@ -1,6 +1,6 @@
 # Agentic Solutions for CED
 
-This extension opens `.alsn` files in CED using an adaptation of the
+This extension opens `.asln` files in CED using an adaptation of the
 [CUI Node Editor](https://yappologistic.github.io/CUI/#/c/node-editor).
 With native graph previews, CED uses the window's CUI context to draw the
 grid, nodes, and links and handle mouse gestures. The extension reads the
@@ -16,7 +16,7 @@ and a C compiler such as Clang or GCC.
 
 In CED, use **Install Extension from Folder** to install the
 `dist/<platform>` directory. Grant document read and edit permissions, trust
-the workspace, and open `examples/pipeline.alsn`. Use a CED build with
+the workspace, and open `examples/pipeline.asln`. Use a CED build with
 `documentGraphProtocol: 3` for the native controls below.
 
 To cross-compile, specify a C compiler for the target platform. These examples

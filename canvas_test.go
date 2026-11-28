@@ -2,9 +2,39 @@ package main
 
 import (
 	"encoding/json"
+	"image"
 	"math"
 	"testing"
 )
+
+func TestNodeCaptionInCenteredFooter(t *testing.T) {
+	n := node{ID: "a", X: 80, Y: 120, Width: 100, Height: 60}
+	g := graph{Nodes: []node{n}}
+	s := uiState{}
+	blank, err := s.draw(g, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, label := range []string{"Ready", "Relatório da operação diária"} {
+		g.Nodes[0].Label = label
+		frame, err := s.draw(g, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ink := image.Rectangle{}
+		for y := n.Y; y < n.Y+n.Height; y++ {
+			for x := n.X; x < n.X+n.Width; x++ {
+				if frame.RGBAAt(x, y) != blank.RGBAAt(x, y) {
+					ink = ink.Union(image.Rect(x, y, x+1, y+1))
+				}
+			}
+		}
+		if ink.Empty() || ink.Min.Y < n.Y+n.Height-24 ||
+			math.Abs(float64(ink.Min.X+ink.Max.X)/2-float64(n.X+n.Width/2)) > 2 {
+			t.Errorf("label %q has unexpected bounds %v", label, ink)
+		}
+	}
+}
 
 func TestFreeBorderPositions(t *testing.T) {
 	n := node{ID: "a", X: 40, Y: 100, Width: 110, Height: 70}
