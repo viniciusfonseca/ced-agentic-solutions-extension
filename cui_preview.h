@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { CED_MAX_NODES = 64, CED_MAX_LINKS = 256, CED_TOOL_COUNT = 4 };
+enum { CED_MAX_NODES = 64, CED_MAX_LINKS = 256, CED_TOOL_COUNT = 2 };
 enum { CED_TOP, CED_RIGHT, CED_BOTTOM, CED_LEFT };
 enum { CED_SOLID, CED_DOTTED, CED_DASHED };
 enum { CED_NO_ARROW, CED_FORWARD, CED_BACKWARD, CED_BOTH };
@@ -21,7 +21,7 @@ typedef struct {
 
 typedef struct {
     int x, y, width, height;
-    int title_len;
+    int title_len, icon;
     char title[128 * 4 + 1];
 } ced_node;
 

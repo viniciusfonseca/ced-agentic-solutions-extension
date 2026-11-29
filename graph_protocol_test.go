@@ -21,7 +21,7 @@ func TestNativeGraphEdits(t *testing.T) {
 		if err := json.Unmarshal([]byte(body), &edit); err != nil {
 			t.Fatal(err)
 		}
-		_, err := g.applyPreviewEdit(&edit, protocol)
+		_, err := g.applyPreviewEdit(&edit, protocol, false)
 		return err
 	}
 	move := `{"type":"moveNode","node":0,"x":-240,"y":1500}`
@@ -41,7 +41,8 @@ func TestNativeGraphEdits(t *testing.T) {
 	if got.X != -240 || got.Y != 1500 || got.Label != "Renamed" || got.Width != 180 || got.Height != 84 {
 		t.Fatalf("unexpected edited node: %+v", got)
 	}
-	if len(g.Nodes) != 4 || g.Nodes[3].X != 1724 || g.Nodes[3].Y != -591 {
+	if len(g.Nodes) != 4 || g.Nodes[3].X != 1728 || g.Nodes[3].Y != -620 ||
+		g.Nodes[3].Width != 144 || g.Nodes[3].Height != 120 {
 		t.Fatalf("unexpected placement: %+v", g.Nodes)
 	}
 	doc, err := json.Marshal(g)
@@ -76,7 +77,7 @@ func TestNativeResizeAndDeleteSelection(t *testing.T) {
 		if err := json.Unmarshal([]byte(body), &edit); err != nil {
 			t.Fatal(err)
 		}
-		return g.applyPreviewEdit(&edit, 3)
+		return g.applyPreviewEdit(&edit, 3, false)
 	}
 
 	if changed, err := apply(`{"type":"resizeNode","node":0,"x":50,"y":70,"width":150,"height":80}`); !changed || err != nil {
@@ -127,9 +128,81 @@ func TestMoveLinkEnd(t *testing.T) {
 		if err := json.Unmarshal([]byte(tc.body), &edit); err != nil {
 			t.Fatal(err)
 		}
-		changed, err := g.applyPreviewEdit(&edit, 3)
+		changed, err := g.applyPreviewEdit(&edit, 3, false)
 		if changed != tc.changed || (err != nil) != tc.invalid || g.Links[0] != tc.want {
 			t.Fatalf("edit %s yielded changed=%v, err=%v, link=%+v", tc.body, changed, err, g.Links[0])
 		}
+	}
+}
+
+func TestEditNodeDetails(t *testing.T) {
+	g, err := parseGraph(`{"nodes":[{"id":"a","label":"A","x":100,"y":140,"width":120,"height":60}],"links":[]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var edit previewEdit
+	if err := json.Unmarshal([]byte(`{"type":"editNode","node":0,"label":"Project","icon":"folder","localDirectoryPath":"../My Project"}`), &edit); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := g.applyPreviewEdit(&edit, 3, false); !changed || err != nil {
+		t.Fatalf("edit: changed=%v, err=%v", changed, err)
+	}
+	body, err := json.Marshal(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := parseGraph(string(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := reopened.Nodes[0]
+	if n.Width != 120 || n.Height != 60 || n.Icon != "folder" || n.LocalDirectoryPath != "../My Project" || n.Label != "Project" {
+		t.Fatalf("unexpected node after reopening: %+v", n)
+	}
+	if card := reopened.nativePreview(true, false).Nodes[0]; card.Icon != n.Icon || card.LocalDirectoryPath != n.LocalDirectoryPath {
+		t.Fatalf("native preview fields: %+v", card)
+	}
+	if card := reopened.nativePreview(false, false).Nodes[0]; card.Icon != "" || card.LocalDirectoryPath != "" {
+		t.Fatalf("legacy host received unsupported fields: %+v", card)
+	}
+	badIcon := "invalid"
+	edit.Icon = &badIcon
+	if changed, err := g.applyPreviewEdit(&edit, 3, false); changed || err == nil || g.Nodes[0] != n {
+		t.Fatalf("invalid icon changed the node: %+v, %v", g.Nodes[0], err)
+	}
+	empty := ""
+	edit.Icon, edit.LocalDirectoryPath = nil, &empty
+	if changed, err := g.applyPreviewEdit(&edit, 3, false); !changed || err != nil || g.Nodes[0].LocalDirectoryPath != "" {
+		t.Fatalf("clearing the path: %+v, %v", g.Nodes[0], err)
+	}
+}
+
+func TestMonitorIcon(t *testing.T) {
+	g, err := parseGraph(`{"nodes":[{"id":"a","x":100,"y":140,"width":144,"height":120}],"links":[]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var edit previewEdit
+	if err := json.Unmarshal([]byte(`{"type":"editNode","node":0,"label":"Workstation","icon":"monitor"}`), &edit); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := g.applyPreviewEdit(&edit, 3, true); !changed || err != nil {
+		t.Fatalf("selecting Monitor: changed=%v, err=%v", changed, err)
+	}
+	body, err := json.Marshal(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err = parseGraph(string(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if modern, old := g.nativePreview(true, true).Nodes[0], g.nativePreview(true, false).Nodes[0]; modern.Icon != "monitor" || old.Icon != "box" {
+		t.Fatalf("unexpected preview icons: modern=%q, old=%q", modern.Icon, old.Icon)
+	}
+	box, label := "box", "Screen"
+	edit.Icon, edit.Label = &box, &label
+	if changed, err := g.applyPreviewEdit(&edit, 3, false); !changed || err != nil || g.Nodes[0].Icon != "monitor" {
+		t.Fatalf("saving in an older CED: changed=%v, err=%v, icon=%q", changed, err, g.Nodes[0].Icon)
 	}
 }

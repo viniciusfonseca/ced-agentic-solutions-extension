@@ -3,18 +3,15 @@ package main
 import "image"
 
 var (
-	nodeButton      = image.Rect(18, 16, 120, 48)
-	styleButton     = image.Rect(132, 16, 270, 48)
-	directionButton = image.Rect(282, 16, 450, 48)
-	cancelButton    = image.Rect(462, 16, 552, 48)
+	nodeButton   = image.Rect(18, 16, 120, 48)
+	cancelButton = image.Rect(132, 16, 222, 48)
 )
 
 type uiState struct {
-	version          uint64
-	start            *anchor
-	style, direction int
-	addNode          bool
-	status           string
+	version uint64
+	start   *anchor
+	addNode bool
+	status  string
 }
 
 func (s *uiState) click(g *graph, x, y int) bool {
@@ -27,10 +24,6 @@ func (s *uiState) click(g *graph, x, y int) bool {
 		if s.addNode {
 			s.status = "Click the canvas to add a node."
 		}
-	case p.In(styleButton):
-		s.style = (s.style + 1) % len(styles)
-	case p.In(directionButton):
-		s.direction = (s.direction + 1) % len(directions)
 	case p.In(cancelButton):
 		s.start = nil
 		s.addNode = false
@@ -64,7 +57,7 @@ func (s *uiState) click(g *graph, x, y int) bool {
 			s.status = "Link limit reached."
 			return false
 		}
-		g.Links = append(g.Links, link{*s.start, a, styles[s.style], directions[s.direction]})
+		g.Links = append(g.Links, link{*s.start, a, "solid", "forward"})
 		s.start = nil
 		s.status = ""
 		return true

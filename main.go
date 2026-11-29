@@ -15,7 +15,7 @@ import (
 
 const (
 	extensionID = "ced-labs.agentic-solutions"
-	version     = "0.8.0"
+	version     = "0.9.1"
 	commandID   = extensionID + ".render"
 	maxMessage  = 8 * 1024 * 1024
 )
@@ -42,6 +42,8 @@ type peer struct {
 	states           map[string]*uiState
 	canEdit          bool
 	native           int
+	nodeDetails      bool
+	monitorIcon      bool
 	tabWidgets       int
 	solutionPage     int
 	solutionCreating bool
@@ -204,7 +206,7 @@ func (p *peer) render(request invocation) (any, error) {
 	}
 	if p.native != 0 {
 		if validGraphEdit {
-			changed, err := g.applyPreviewEdit(event.Edit, p.native)
+			changed, err := g.applyPreviewEdit(event.Edit, p.native, p.monitorIcon)
 			if err != nil {
 				return nil, err
 			}
@@ -214,14 +216,16 @@ func (p *peer) render(request invocation) (any, error) {
 				}
 			}
 		}
-		return map[string]any{"graph": g.nativePreview(), "graphLinkEndEdits": p.native >= 3}, nil
+		return map[string]any{
+			"graph": g.nativePreview(p.nodeDetails, p.monitorIcon), "graphLinkEndEdits": p.native >= 3, "graphNodeDetails": p.nodeDetails,
+		}, nil
 	}
 	s := p.states[doc.ID]
 	if s == nil {
 		if len(p.states) >= 32 {
 			clear(p.states)
 		}
-		s = &uiState{direction: 1}
+		s = &uiState{}
 		p.states[doc.ID] = s
 	}
 	if s.version != doc.Version {
@@ -274,10 +278,12 @@ func (p *peer) run() error {
 		case "ced/initialize":
 			var params struct {
 				Host struct {
-					Protocol int  `json:"documentRenderProtocol"`
-					Graph    int  `json:"documentGraphProtocol"`
-					Edits    bool `json:"documentRenderEdits"`
-					Tabs     int  `json:"tabWidgets"`
+					Protocol    int  `json:"documentRenderProtocol"`
+					Graph       int  `json:"documentGraphProtocol"`
+					NodeDetails bool `json:"documentGraphNodeDetails"`
+					MonitorIcon bool `json:"documentGraphMonitorIcon"`
+					Edits       bool `json:"documentRenderEdits"`
+					Tabs        int  `json:"tabWidgets"`
 				} `json:"host"`
 				Grants []string `json:"grantedCapabilities"`
 			}
@@ -291,6 +297,8 @@ func (p *peer) run() error {
 			p.tabWidgets = params.Host.Tabs
 			if params.Host.Graph >= 1 && params.Host.Graph <= 3 {
 				p.native = params.Host.Graph
+				p.nodeDetails = p.native >= 2 && params.Host.NodeDetails
+				p.monitorIcon = p.nodeDetails && params.Host.MonitorIcon
 			}
 			err = p.reply(request, map[string]any{
 				"extension":           map[string]string{"id": extensionID, "version": version},

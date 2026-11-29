@@ -95,7 +95,7 @@ typedef struct cui__ne_build {
 typedef struct cui__ne_card {
     cui__ne_build *b;
     int row_first, row_n;
-    const char *title; int title_len;
+    const char *title; int title_len, ced_icon;
     const char *icon;
     bool selected;
     float hover, lift, focus;
@@ -440,12 +440,16 @@ static void cui__ne_draw_pin(cui_ctx *ui, const cui__ne_build *b, const cui__ne_
     else cui_draw_rect_border(ui, pr_r, CUI_CORNERS(pr), card_bg, tc, bw);
 }
 
-static void ced_draw_node_contents(cui_ctx *ui, cui_rect card, float zoom, const char *label, int len) {
+static void ced_draw_node_contents(cui_ctx *ui, cui_rect card, float zoom, const char *label, int len, int icon_index) {
     const cui_font font = CUI_FONT_MEDIUM;
     float footer = fminf(24 * zoom, card.h * .4f);
     cui_rect body = {card.x, card.y, card.w, card.h - footer};
     float icon = fminf(28 * zoom, fminf(body.w, body.h) * .72f);
-    if (icon >= 3) cui_draw_icon(ui, CUI_ICON_BOX, body, icon, CUI_C(ui, TEXT_SECONDARY));
+    static const char *const icons[] = {CUI_ICON_BOX, CUI_ICON_FOLDER, CUI_ICON_CODE, CUI_ICON_DATABASE,
+                                        CUI_ICON_SERVER, CUI_ICON_LAYERS, CUI_ICON_TERMINAL, CUI_ICON_GLOBE,
+                                        CUI_ICON_MONITOR};
+    if (icon_index < 0 || icon_index >= CUI_COUNTOF(icons)) icon_index = 0;
+    if (icon >= 3) cui_draw_icon(ui, icons[icon_index], body, icon, CUI_C(ui, TEXT_SECONDARY));
 
     float hair = fminf(1, zoom);
     cui_draw_rect(ui, (cui_rect){card.x + hair, card.y + body.h, card.w - 2 * hair, hair},
@@ -491,7 +495,7 @@ static void cui__paint_ne_card(cui_ctx *ui, cui_node *n, void *data) {
     cui_draw_rect_border(ui, r, rc, bg, edge, 1.0f);
     if (dark) cui__draw_top_light(ui, r, rc, 0.045f);
     if (b->ced) {
-        ced_draw_node_contents(ui, r, z, cp->title, cp->title_len);
+        ced_draw_node_contents(ui, r, z, cp->title, cp->title_len, cp->ced_icon);
         return;
     }
     /* title */
@@ -1283,6 +1287,7 @@ static void ced_build_editor(cui_ctx *ui, const ced_scene *scene, cui_node_view 
             float x = node->x, y = node->y;
             cui_node_begin(ui, i + 1, &x, &y, node->title, .width = node->width);
             b->fixed_height = node->height;
+            b->card_paint->ced_icon = node->icon;
             b->card_paint->title_len = node->title_len;   /* .asln labels may contain "##" */
             cui_node_end(ui);
         }

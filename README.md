@@ -17,7 +17,13 @@ and a C compiler such as Clang or GCC.
 In CED, use **Install Extension from Folder** to install the
 `dist/<platform>` directory. Grant document read and edit permissions, trust
 the workspace, and open `examples/pipeline.asln`. Use a CED build with
-`documentGraphProtocol: 3` for the native controls below.
+`documentGraphProtocol: 3` for the native controls below. The **Icon** and
+**Local Directory Path** fields require Agentic Solutions 0.9.0 or later and
+a CED build that advertises `documentGraphNodeDetails`.
+
+Use a new extension version when installing a build with changed contents.
+CED keeps installed packages immutable and rejects different contents for
+an already installed version.
 
 To cross-compile, specify a C compiler for the target platform. These examples
 use Zig.
@@ -42,8 +48,8 @@ a CED build with `tabWidgets: 13`.
 
 ## Controls
 
-- In the native preview, **Zoom in** and **Zoom out** scale the diagram around
-  the center of the canvas. The canvas fills the available space in the tab.
+- In the native preview, **Zoom in** and **Zoom out** sit over the lower-right
+  corner of the diagram and scale it around the center of the canvas.
 - Pan by dragging with the middle mouse button or holding **Space** while
   dragging with the left button. Scroll to pan vertically or hold **Shift**
   to pan horizontally. Hold **Cmd** (**Ctrl** on Windows and Linux) while
@@ -51,7 +57,9 @@ a CED build with `tabWidgets: 13`.
 - Hover over a node to highlight it. Drag from inside a node to move it. Links
   follow the node as you drag, and the new position is written to the document
   buffer when you release the mouse button. Drag a corner to resize the node.
-  The diagonal cursor follows the orientation of the corner.
+  Moving a node snaps its top-left corner to the visible grid. Resizing snaps
+  the dragged corner and keeps the opposite corner fixed. The diagonal cursor
+  follows the orientation of the corner.
 - Click inside a node or on a link to select it. Hold **Shift**, **Ctrl**, or
   **Command** (on macOS) while clicking to toggle items in the selection.
   Click an empty area to clear the selection. Press **Delete** while the canvas
@@ -63,22 +71,23 @@ a CED build with `tabWidgets: 13`.
 - Select a link and drag either endpoint handle to reposition it on the same
   border or attach it to another node. Endpoint positions are stored as a
   fraction of each side's length.
-- **Style** cycles through solid, dotted, and dashed lines. **Arrow** cycles
-  through an arrowhead at the destination, at the source, at both ends, or no
-  arrowhead.
 - Right-click the canvas and choose **Add Node** to place a node at the
   pointer, or **Remove Selected Nodes** to remove the selected nodes and
-  their attached links. Right-click a node to edit its label and size or remove
-  that node. Right-click a link to remove it, or choose **Remove Selected
-  Links** to remove several selected links. Press **Esc** to cancel a link in
-  progress.
+  their attached links. Right-click a node and choose **Edit Node** to change
+  its label, icon, or **Local Directory Path**. When the path is set,
+  **Open Directory in CED** opens it as the workspace and keeps the diagram
+  tab open. Use an absolute path,
+  `~/`, or a path relative to the `.asln` file. Use **Remove Node** to delete
+  one node. Right-click a link to remove it, or choose **Remove Selected Links**
+  to remove several selected links. Press **Esc** to cancel a link in progress.
 - **Source** opens the JSON so you can edit labels, positions, and existing
   links. Changes made in the diagram appear in the open buffer. Save in CED to
   write them to disk.
 
-Each link records `from`, `to`, `style`, and `direction`. Each endpoint has a
-node ID, a side, and an `offset` between 0 and 1. An empty file opens as a blank
-diagram. The example shows the complete JSON format.
+New links use a solid line and a forward arrow. Each link records `from`,
+`to`, `style`, and `direction`. Each endpoint has a node ID, a side, and an
+`offset` between 0 and 1. An empty file opens as a blank diagram. The example
+shows the complete JSON format.
 
 ## CUI source
 

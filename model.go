@@ -15,17 +15,19 @@ const (
 	height        = 620
 	toolbarHeight = 84
 	maxCoordinate = 1<<23 - 1
-	newNodeWidth  = 152
-	newNodeHeight = 62
+	newNodeWidth  = 144
+	newNodeHeight = 120
 )
 
 type node struct {
-	ID     string `json:"id"`
-	Label  string `json:"label"`
-	X      int    `json:"x"`
-	Y      int    `json:"y"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
+	ID                 string `json:"id"`
+	Label              string `json:"label"`
+	X                  int    `json:"x"`
+	Y                  int    `json:"y"`
+	Width              int    `json:"width"`
+	Height             int    `json:"height"`
+	Icon               string `json:"icon,omitempty"`
+	LocalDirectoryPath string `json:"localDirectoryPath,omitempty"`
 }
 
 type anchor struct {
@@ -50,6 +52,15 @@ type point struct{ x, y float64 }
 
 var styles = []string{"solid", "dotted", "dashed"}
 var directions = []string{"none", "forward", "backward", "both"}
+
+// Keep this order in sync with the CUI icon tables.
+var nodeIcons = []string{"box", "folder", "code", "database", "server", "layers", "terminal", "globe", "monitor"}
+
+func validNodeDetails(icon, directory string) bool {
+	return (icon == "" || slices.Contains(nodeIcons, icon)) && len(directory) < 4096 &&
+		!strings.ContainsAny(directory, "\x00\r\n")
+}
+
 var sides = []string{"top", "right", "bottom", "left"}
 
 func parseGraph(text string) (graph, error) {
@@ -68,7 +79,8 @@ func parseGraph(text string) (graph, error) {
 	ids := make(map[string]bool, len(g.Nodes))
 	for _, n := range g.Nodes {
 		if n.ID == "" || len(n.ID) > 64 || ids[n.ID] || utf8.RuneCountInString(n.Label) > 128 ||
-			!validCoordinate(n.X) || !validCoordinate(n.Y) || !validNodeSize(n.Width, n.Height) {
+			!validCoordinate(n.X) || !validCoordinate(n.Y) || !validNodeSize(n.Width, n.Height) ||
+			!validNodeDetails(n.Icon, n.LocalDirectoryPath) {
 			return g, fmt.Errorf("Invalid node %q.", n.ID)
 		}
 		ids[n.ID] = true
@@ -163,7 +175,7 @@ func (g *graph) appendNode(x, y int) {
 			}
 		}
 		if available {
-			g.Nodes = append(g.Nodes, node{id, fmt.Sprintf("Node %d", label), x, y, newNodeWidth, newNodeHeight})
+			g.Nodes = append(g.Nodes, node{ID: id, Label: fmt.Sprintf("Node %d", label), X: x, Y: y, Width: newNodeWidth, Height: newNodeHeight})
 			return
 		}
 		label++

@@ -7,6 +7,19 @@ import (
 	"testing"
 )
 
+func TestAddNodeInImagePreview(t *testing.T) {
+	g := graph{}
+	s := uiState{}
+	button := nodeButton.Min.Add(image.Pt(1, 1))
+	if s.click(&g, button.X, button.Y) || !s.click(&g, width-1, height-1) {
+		t.Fatal("node should be added on the canvas click")
+	}
+	if len(g.Nodes) != 1 || g.Nodes[0].Width != 144 || g.Nodes[0].Height != 120 ||
+		!fitsLegacyCanvas(g.Nodes[0]) {
+		t.Fatalf("unexpected node: %+v", g.Nodes)
+	}
+}
+
 func TestNodeCaptionInCenteredFooter(t *testing.T) {
 	n := node{ID: "a", X: 80, Y: 120, Width: 100, Height: 60}
 	g := graph{Nodes: []node{n}}
@@ -60,16 +73,12 @@ func TestFreeBorderPositions(t *testing.T) {
 	}
 }
 
-func TestCreateStyledDirectedLink(t *testing.T) {
+func TestCreateLinkAndRenderCustomArrows(t *testing.T) {
 	g := graph{Nodes: []node{
 		{ID: "source", X: 80, Y: 120, Width: 140, Height: 70},
 		{ID: "target", X: 400, Y: 200, Width: 150, Height: 80},
 	}}
-	s := uiState{direction: 1}
-	s.click(&g, 151, 30)
-	s.click(&g, 151, 30)
-	s.click(&g, 300, 30)
-	s.click(&g, 300, 30)
+	s := uiState{}
 	if s.click(&g, 220, 143) || !s.click(&g, 439, 200) {
 		t.Fatal("link should be committed on its second click")
 	}
@@ -81,10 +90,11 @@ func TestCreateStyledDirectedLink(t *testing.T) {
 	if err != nil || len(parsed.Links) != 1 {
 		t.Fatalf("round trip: %v, %s", err, body)
 	}
-	want := link{anchor{"source", "right", 23.0 / 70}, anchor{"target", "top", 39.0 / 150}, "dashed", "both"}
+	want := link{anchor{"source", "right", 23.0 / 70}, anchor{"target", "top", 39.0 / 150}, "solid", "forward"}
 	if got := parsed.Links[0]; got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
+	parsed.Links[0].Style, parsed.Links[0].Direction = "dashed", "both"
 	pixels, err := s.draw(parsed, true)
 	if err != nil {
 		t.Fatal(err)

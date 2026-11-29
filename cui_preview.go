@@ -40,6 +40,7 @@ func (s *uiState) draw(g graph, editable bool) (*image.RGBA, error) {
 		card := &scene.nodes[i]
 		card.x, card.y = C.int(n.X), C.int(n.Y)
 		card.width, card.height = C.int(n.Width), C.int(n.Height)
+		card.icon = C.int(slices.Index(nodeIcons, n.Icon))
 		card.title_len = C.int(copyText(card.title[:], n.Label))
 	}
 	for i, edge := range g.Links {
@@ -64,8 +65,6 @@ func (s *uiState) draw(g graph, editable bool) (*image.RGBA, error) {
 			active bool
 		}{
 			{nodeButton, "+ Node", s.addNode},
-			{styleButton, "Style: " + styles[s.style], false},
-			{directionButton, "Arrow: " + directions[s.direction], false},
 			{cancelButton, "Cancel", s.start != nil || s.addNode},
 		}
 		for i, tool := range tools {

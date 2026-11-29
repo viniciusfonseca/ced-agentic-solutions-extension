@@ -8,11 +8,13 @@ import (
 )
 
 type previewNode struct {
-	Label  string `json:"label"`
-	X      int    `json:"x"`
-	Y      int    `json:"y"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
+	Label              string `json:"label"`
+	X                  int    `json:"x"`
+	Y                  int    `json:"y"`
+	Width              int    `json:"width"`
+	Height             int    `json:"height"`
+	Icon               string `json:"icon,omitempty"`
+	LocalDirectoryPath string `json:"localDirectoryPath,omitempty"`
 }
 
 type previewAnchor struct {
@@ -33,12 +35,19 @@ type previewGraph struct {
 	Links []previewLink `json:"links"`
 }
 
-func (g graph) nativePreview() previewGraph {
+func (g graph) nativePreview(nodeDetails, monitorIcon bool) previewGraph {
 	preview := previewGraph{Nodes: make([]previewNode, len(g.Nodes)), Links: make([]previewLink, len(g.Links))}
 	indices := make(map[string]int, len(g.Nodes))
 	for i, n := range g.Nodes {
 		indices[n.ID] = i
-		preview.Nodes[i] = previewNode{strings.ReplaceAll(n.Label, "\x00", "\uFFFD"), n.X, n.Y, n.Width, n.Height}
+		card := previewNode{Label: strings.ReplaceAll(n.Label, "\x00", "\uFFFD"), X: n.X, Y: n.Y, Width: n.Width, Height: n.Height}
+		if nodeDetails {
+			card.Icon, card.LocalDirectoryPath = n.Icon, n.LocalDirectoryPath
+			if card.Icon == "monitor" && !monitorIcon {
+				card.Icon = "box"
+			}
+		}
+		preview.Nodes[i] = card
 	}
 	for i, l := range g.Links {
 		from, to := indices[l.From.Node], indices[l.To.Node]
@@ -49,22 +58,24 @@ func (g graph) nativePreview() previewGraph {
 }
 
 type previewEdit struct {
-	Type      string         `json:"type"`
-	Node      *int           `json:"node"`
-	Nodes     []*int         `json:"nodes"`
-	Links     []*int         `json:"links"`
-	X         *int           `json:"x"`
-	Y         *int           `json:"y"`
-	Label     *string        `json:"label"`
-	Width     *int           `json:"width"`
-	Height    *int           `json:"height"`
-	Link      *previewLink   `json:"link"`
-	LinkIndex *int           `json:"linkIndex"`
-	End       string         `json:"end"`
-	Anchor    *previewAnchor `json:"anchor"`
+	Type               string         `json:"type"`
+	Node               *int           `json:"node"`
+	Nodes              []*int         `json:"nodes"`
+	Links              []*int         `json:"links"`
+	X                  *int           `json:"x"`
+	Y                  *int           `json:"y"`
+	Label              *string        `json:"label"`
+	Width              *int           `json:"width"`
+	Height             *int           `json:"height"`
+	Link               *previewLink   `json:"link"`
+	LinkIndex          *int           `json:"linkIndex"`
+	End                string         `json:"end"`
+	Anchor             *previewAnchor `json:"anchor"`
+	Icon               *string        `json:"icon"`
+	LocalDirectoryPath *string        `json:"localDirectoryPath"`
 }
 
-func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int) (bool, error) {
+func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int, monitorIcon bool) (bool, error) {
 	invalid := errors.New("Invalid native diagram edit.")
 	if edit == nil {
 		return false, invalid
@@ -101,15 +112,30 @@ func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int) (bool, error) 
 		}
 		g.Nodes[*edit.Node] = n
 	case "editNode":
-		if protocol < 2 || !validIndex(edit.Node) || edit.Label == nil || edit.Width == nil || edit.Height == nil ||
-			utf8.RuneCountInString(*edit.Label) > 128 || !validNodeSize(*edit.Width, *edit.Height) {
+		if protocol < 2 || !validIndex(edit.Node) || edit.Label == nil || utf8.RuneCountInString(*edit.Label) > 128 {
 			return false, invalid
 		}
-		n := &g.Nodes[*edit.Node]
-		if n.Label == *edit.Label && n.Width == *edit.Width && n.Height == *edit.Height {
+		n := g.Nodes[*edit.Node]
+		n.Label = *edit.Label
+		if edit.Width != nil && edit.Height != nil {
+			n.Width, n.Height = *edit.Width, *edit.Height
+		} else if edit.Width != nil || edit.Height != nil {
+			return false, invalid
+		}
+		// An older CED sends the displayed fallback icon when saving node details.
+		if edit.Icon != nil && (monitorIcon || n.Icon != "monitor" || *edit.Icon != "box") {
+			n.Icon = *edit.Icon
+		}
+		if edit.LocalDirectoryPath != nil {
+			n.LocalDirectoryPath = *edit.LocalDirectoryPath
+		}
+		if !validNodeSize(n.Width, n.Height) || !validNodeDetails(n.Icon, n.LocalDirectoryPath) {
+			return false, invalid
+		}
+		if n == g.Nodes[*edit.Node] {
 			return false, nil
 		}
-		n.Label, n.Width, n.Height = *edit.Label, *edit.Width, *edit.Height
+		g.Nodes[*edit.Node] = n
 	case "resizeNode":
 		if protocol < 3 || !validIndex(edit.Node) || !validPosition ||
 			edit.Width == nil || edit.Height == nil || !validNodeSize(*edit.Width, *edit.Height) {
