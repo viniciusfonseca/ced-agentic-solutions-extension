@@ -1,171 +1,77 @@
 {
   "nodes": [
     {
-      "id": "intake",
-      "label": "INTAKE",
-      "x": 52,
-      "y": 174,
-      "width": 154,
-      "height": 68
+      "id": "node-1",
+      "label": "API Gateway",
+      "x": 138,
+      "y": 155,
+      "width": 117,
+      "height": 107
     },
     {
-      "id": "planner",
-      "label": "PLANNER",
-      "x": 236,
-      "y": 268,
-      "width": 168,
-      "height": 72
+      "id": "node-2",
+      "label": "Go App",
+      "x": 348,
+      "y": 158,
+      "width": 114,
+      "height": 109
     },
     {
-      "id": "executor",
-      "label": "EXECUTOR",
-      "x": 593,
-      "y": 292,
-      "width": 174,
-      "height": 70
+      "id": "node-3",
+      "label": "Postgres DB",
+      "x": 551,
+      "y": 158,
+      "width": 126,
+      "height": 106
     },
     {
-      "id": "review",
-      "label": "REVIEW",
-      "x": 300,
-      "y": 450,
-      "width": 164,
-      "height": 68
-    },
-    {
-      "id": "node-5",
-      "label": "Node 5",
-      "x": 726,
-      "y": 134,
-      "width": 152,
-      "height": 62
-    },
-    {
-      "id": "node-6",
-      "label": "Node 6",
-      "x": 355,
-      "y": 108,
-      "width": 152,
-      "height": 62
-    },
-    {
-      "id": "node-7",
-      "label": "Node 7",
-      "x": 74,
-      "y": 396,
-      "width": 152,
-      "height": 62
+      "id": "node-4",
+      "label": "Redis",
+      "x": 346,
+      "y": 355,
+      "width": 124,
+      "height": 108
     }
   ],
   "links": [
     {
       "from": {
-        "node": "intake",
+        "node": "node-1",
         "side": "right",
-        "offset": 0.28
+        "offset": 0.5450127124786377
       },
       "to": {
-        "node": "planner",
+        "node": "node-2",
         "side": "left",
-        "offset": 0.73
-      },
-      "style": "dotted",
-      "direction": "forward"
-    },
-    {
-      "from": {
-        "node": "planner",
-        "side": "right",
-        "offset": 0.62
-      },
-      "to": {
-        "node": "executor",
-        "side": "top",
-        "offset": 0.2
-      },
-      "style": "dashed",
-      "direction": "both"
-    },
-    {
-      "from": {
-        "node": "executor",
-        "side": "bottom",
-        "offset": 0.48
-      },
-      "to": {
-        "node": "review",
-        "side": "right",
-        "offset": 0.58
+        "offset": 0.4988059401512146
       },
       "style": "solid",
       "direction": "forward"
     },
     {
       "from": {
-        "node": "node-5",
-        "side": "bottom",
-        "offset": 0.7171052631578947
+        "node": "node-2",
+        "side": "right",
+        "offset": 0.5023624300956726
       },
       "to": {
-        "node": "executor",
-        "side": "top",
-        "offset": 0.3218390804597701
-      },
-      "style": "dashed",
-      "direction": "forward"
-    },
-    {
-      "from": {
-        "node": "planner",
-        "side": "top",
-        "offset": 0.5476190476190477
-      },
-      "to": {
-        "node": "planner",
-        "side": "top",
-        "offset": 0.08928571428571429
-      },
-      "style": "dashed",
-      "direction": "forward"
-    },
-    {
-      "from": {
-        "node": "intake",
-        "side": "bottom",
-        "offset": 0.7467532467532467
-      },
-      "to": {
-        "node": "intake",
-        "side": "bottom",
-        "offset": 0.8441558441558441
-      },
-      "style": "dashed",
-      "direction": "forward"
-    },
-    {
-      "from": {
-        "node": "executor",
-        "side": "bottom",
-        "offset": 0.7949909567832947
-      },
-      "to": {
-        "node": "review",
-        "side": "top",
-        "offset": 0.7808285355567932
+        "node": "node-3",
+        "side": "left",
+        "offset": 0.5161246061325073
       },
       "style": "solid",
       "direction": "forward"
     },
     {
       "from": {
-        "node": "node-6",
-        "side": "right",
-        "offset": 0.5685712695121765
+        "node": "node-2",
+        "side": "bottom",
+        "offset": 0.5445465445518494
       },
       "to": {
-        "node": "node-5",
-        "side": "left",
-        "offset": 0.635356307029724
+        "node": "node-4",
+        "side": "top",
+        "offset": 0.520304024219513
       },
       "style": "solid",
       "direction": "forward"

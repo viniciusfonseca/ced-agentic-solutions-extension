@@ -49,16 +49,19 @@ func (g graph) nativePreview() previewGraph {
 }
 
 type previewEdit struct {
-	Type   string       `json:"type"`
-	Node   *int         `json:"node"`
-	Nodes  []*int       `json:"nodes"`
-	Links  []*int       `json:"links"`
-	X      *int         `json:"x"`
-	Y      *int         `json:"y"`
-	Label  *string      `json:"label"`
-	Width  *int         `json:"width"`
-	Height *int         `json:"height"`
-	Link   *previewLink `json:"link"`
+	Type      string         `json:"type"`
+	Node      *int           `json:"node"`
+	Nodes     []*int         `json:"nodes"`
+	Links     []*int         `json:"links"`
+	X         *int           `json:"x"`
+	Y         *int           `json:"y"`
+	Label     *string        `json:"label"`
+	Width     *int           `json:"width"`
+	Height    *int           `json:"height"`
+	Link      *previewLink   `json:"link"`
+	LinkIndex *int           `json:"linkIndex"`
+	End       string         `json:"end"`
+	Anchor    *previewAnchor `json:"anchor"`
 }
 
 func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int) (bool, error) {
@@ -137,6 +140,27 @@ func (g *graph) applyPreviewEdit(edit *previewEdit, protocol int) (bool, error) 
 			return false, err
 		}
 		g.Links = append(g.Links, edge)
+	case "moveLinkEnd":
+		a := edit.Anchor
+		if protocol < 3 || edit.LinkIndex == nil || *edit.LinkIndex < 0 || *edit.LinkIndex >= len(g.Links) ||
+			a == nil || !validIndex(a.Node) || (edit.End != "from" && edit.End != "to") {
+			return false, invalid
+		}
+		index := *edit.LinkIndex
+		edge := g.Links[index]
+		end := anchor{g.Nodes[*a.Node].ID, a.Side, a.Offset}
+		if edit.End == "from" {
+			edge.From = end
+		} else {
+			edge.To = end
+		}
+		if err := edge.validate(); err != nil {
+			return false, err
+		}
+		if edge == g.Links[index] {
+			return false, nil
+		}
+		g.Links[index] = edge
 	default:
 		return false, invalid
 	}

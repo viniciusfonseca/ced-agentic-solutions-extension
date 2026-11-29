@@ -15,7 +15,7 @@ import (
 
 const (
 	extensionID = "ced-labs.agentic-solutions"
-	version     = "0.5.2"
+	version     = "0.8.0"
 	commandID   = extensionID + ".render"
 	maxMessage  = 8 * 1024 * 1024
 )
@@ -36,12 +36,15 @@ type rpcError struct {
 }
 
 type peer struct {
-	input   *bufio.Reader
-	output  io.Writer
-	next    uint64
-	states  map[string]*uiState
-	canEdit bool
-	native  int
+	input            *bufio.Reader
+	output           io.Writer
+	next             uint64
+	states           map[string]*uiState
+	canEdit          bool
+	native           int
+	tabWidgets       int
+	solutionPage     int
+	solutionCreating bool
 }
 
 func (p *peer) read() (message, error) {
@@ -145,6 +148,8 @@ type invocation struct {
 	} `json:"editor"`
 	Arguments []struct {
 		Action    string       `json:"action"`
+		TabID     string       `json:"tabId"`
+		Value     string       `json:"value"`
 		Extension string       `json:"extension"`
 		X         int          `json:"x"`
 		Y         int          `json:"y"`
@@ -152,11 +157,18 @@ type invocation struct {
 	} `json:"arguments"`
 }
 
-func (p *peer) render(params json.RawMessage) (any, error) {
+func (p *peer) invoke(params json.RawMessage) (any, error) {
 	var request invocation
 	if err := json.Unmarshal(params, &request); err != nil {
 		return nil, err
 	}
+	if request.Command == sidebarCommand {
+		return p.solutions(request)
+	}
+	return p.render(request)
+}
+
+func (p *peer) render(request invocation) (any, error) {
 	doc := request.Editor.Document
 	if request.Command != commandID || doc.ID == "" || len(request.Arguments) != 1 || request.Arguments[0].Extension != ".asln" {
 		return nil, errors.New("Open an .asln file to use the diagram editor.")
@@ -202,7 +214,7 @@ func (p *peer) render(params json.RawMessage) (any, error) {
 				}
 			}
 		}
-		return map[string]any{"graph": g.nativePreview()}, nil
+		return map[string]any{"graph": g.nativePreview(), "graphLinkEndEdits": p.native >= 3}, nil
 	}
 	s := p.states[doc.ID]
 	if s == nil {
@@ -265,6 +277,7 @@ func (p *peer) run() error {
 					Protocol int  `json:"documentRenderProtocol"`
 					Graph    int  `json:"documentGraphProtocol"`
 					Edits    bool `json:"documentRenderEdits"`
+					Tabs     int  `json:"tabWidgets"`
 				} `json:"host"`
 				Grants []string `json:"grantedCapabilities"`
 			}
@@ -275,6 +288,7 @@ func (p *peer) run() error {
 				return p.reply(request, nil, invalid(errors.New("Update CED to a version that supports edits from interactive previews.")))
 			}
 			p.canEdit = slices.Contains(params.Grants, "documents.edit")
+			p.tabWidgets = params.Host.Tabs
 			if params.Host.Graph >= 1 && params.Host.Graph <= 3 {
 				p.native = params.Host.Graph
 			}
@@ -288,7 +302,7 @@ func (p *peer) run() error {
 		case "ced/deactivate":
 			return p.reply(request, map[string]any{}, nil)
 		case "commands/invoke":
-			result, err := p.render(request.Params)
+			result, err := p.invoke(request.Params)
 			if errors.Is(err, stop) {
 				return nil
 			}

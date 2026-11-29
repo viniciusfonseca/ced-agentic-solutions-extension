@@ -29,6 +29,17 @@ make GOOS=linux GOARCH=arm64 CC='zig cc -target aarch64-linux-gnu.2.17'
 
 Run `make test` to test the editor locally.
 
+## Agentic Solutions sidebar
+
+Put your `.asln` files in `~/.ced/solutions` and open **Agentic Solutions**
+in the left sidebar. Select a file to open its diagram. Use **Refresh** to
+pick up files added or removed outside CED.
+
+Click **+**, enter a name, and choose **Create** to start a blank solution.
+The extension adds `.asln` if needed and creates the directory if it is missing.
+Creating a solution requires the document-edit grant. The icon toolbar uses
+a CED build with `tabWidgets: 13`.
+
 ## Controls
 
 - In the native preview, **Zoom in** and **Zoom out** scale the diagram around
@@ -40,14 +51,18 @@ Run `make test` to test the editor locally.
 - Hover over a node to highlight it. Drag from inside a node to move it. Links
   follow the node as you drag, and the new position is written to the document
   buffer when you release the mouse button. Drag a corner to resize the node.
+  The diagonal cursor follows the orientation of the corner.
 - Click inside a node or on a link to select it. Hold **Shift**, **Ctrl**, or
   **Command** (on macOS) while clicking to toggle items in the selection.
   Click an empty area to clear the selection. Press **Delete** while the canvas
   has focus to remove the selected nodes and links.
 - Click near any point along one node's border, then click near another node's
   border to create a link. In the native preview, you can also drag from one
-  border to another. Endpoint positions are stored as a fraction of each side's
-  length.
+  border to another. Near the center of a side, the endpoint snaps to its
+  midpoint. Elsewhere it follows the pointer along the border.
+- Select a link and drag either endpoint handle to reposition it on the same
+  border or attach it to another node. Endpoint positions are stored as a
+  fraction of each side's length.
 - **Style** cycles through solid, dotted, and dashed lines. **Arrow** cycles
   through an arrowhead at the destination, at the source, at both ends, or no
   arrowhead.

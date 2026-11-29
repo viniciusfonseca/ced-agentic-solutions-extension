@@ -100,3 +100,36 @@ func TestNativeResizeAndDeleteSelection(t *testing.T) {
 		t.Fatalf("link-only removal: %+v (%v)", g, err)
 	}
 }
+
+func TestMoveLinkEnd(t *testing.T) {
+	g := graph{
+		Nodes: []node{{ID: "a"}, {ID: "b"}, {ID: "c"}},
+		Links: []link{{anchor{"a", "right", .5}, anchor{"b", "left", .5}, "dashed", "both"}},
+	}
+	cases := []struct {
+		body    string
+		changed bool
+		invalid bool
+		want    link
+	}{
+		{`{"type":"moveLinkEnd","linkIndex":0,"end":"from","anchor":{"node":0,"side":"top","offset":0.5}}`,
+			true, false, link{anchor{"a", "top", .5}, anchor{"b", "left", .5}, "dashed", "both"}},
+		{`{"type":"moveLinkEnd","linkIndex":0,"end":"to","anchor":{"node":2,"side":"bottom","offset":0.3}}`,
+			true, false, link{anchor{"a", "top", .5}, anchor{"c", "bottom", .3}, "dashed", "both"}},
+		{`{"type":"moveLinkEnd","linkIndex":0,"end":"to","anchor":{"node":2,"side":"bottom","offset":0.3}}`,
+			false, false, link{anchor{"a", "top", .5}, anchor{"c", "bottom", .3}, "dashed", "both"}},
+		{`{"type":"moveLinkEnd","linkIndex":0,"end":"to","anchor":{"node":0,"side":"top","offset":0.5}}`,
+			false, true, link{anchor{"a", "top", .5}, anchor{"c", "bottom", .3}, "dashed", "both"}},
+	}
+
+	for _, tc := range cases {
+		var edit previewEdit
+		if err := json.Unmarshal([]byte(tc.body), &edit); err != nil {
+			t.Fatal(err)
+		}
+		changed, err := g.applyPreviewEdit(&edit, 3)
+		if changed != tc.changed || (err != nil) != tc.invalid || g.Links[0] != tc.want {
+			t.Fatalf("edit %s yielded changed=%v, err=%v, link=%+v", tc.body, changed, err, g.Links[0])
+		}
+	}
+}
